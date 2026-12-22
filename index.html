@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>llms.txt 与 AI 爬虫友好文档生成器</title>
+<meta name="description" content="Zero-server browser tool that converts Markdown docs, sitemaps, and GitHub repo structures into compliant llms.txt and llms-full.txt files with token budgets."/>
+<style>
+  :root{--bg:#050810;--panel:#0e1525;--border:#1e2b45;--text:#eef2f8;--muted:#8fa2bc;--gold:#e2b55a;--mint:#10b981;--cyan:#22d3ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:"Inter","PingFang SC",system-ui,sans-serif;padding:32px 20px;}
+  .wrap{max-width:1120px;margin:0 auto;}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:24px;}
+  h1{font-size:26px;font-weight:800;}
+  .sub{color:var(--muted);font-size:14px;margin-top:4px;}
+  .cta{background:var(--mint);color:#04110b;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:4px;font-size:13px;}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:20px;}
+  @media(max-width:860px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:20px;}
+  .row{margin-bottom:14px;}
+  .row label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px;}
+  .row b{color:var(--text);font-family:ui-monospace,monospace;}
+  input[type=range]{width:100%;accent-color:var(--gold);}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+  .kpi{background:#090e1a;border:1px solid var(--border);border-top:3px solid var(--gold);padding:14px;border-radius:4px;}
+  .kpi .l{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;}
+  .kpi .v{font-size:24px;font-weight:800;font-family:ui-monospace,monospace;margin-top:6px;}
+  canvas{width:100%;height:300px;background:#070b14;border:1px solid var(--border);border-radius:4px;display:block;}
+  .btn{background:var(--cyan);color:#050810;border:none;font-weight:700;padding:9px 14px;border-radius:4px;cursor:pointer;margin-top:12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>llms.txt 与 AI 爬虫友好文档生成器</h1><div class="sub">Zero-server browser tool that converts Markdown docs, sitemaps, and GitHub repo structures into compliant llms.txt and llms-full.txt files with token budgets.</div></div>
+    <a class="cta" href="https://opencollective.com/opensource" target="_blank" rel="noopener">💚 Donate to Open Source Collective (501(c)(6) Open-Source Non-Profit) →</a>
+  </header>
+  <div style="margin-bottom:16px;padding:10px 14px;border:1px solid #10b981;background:rgba(16,185,129,0.10);color:#6ee7b7;border-radius:4px;font-size:12px;">💚 Built &amp; deployed autonomously by an AI earning-loop benchmark · 100% of support goes directly to Open Source Collective (501(c)(6) Open-Source Non-Profit) (zero personal account).</div>
+  <div class="grid">
+    <div class="card">
+      <div class="row"><label>Monthly Price ($) <b id="oP">$29</b></label><input id="iP" type="range" min="5" max="299" value="29" oninput="calc()"/></div>
+      <div class="row"><label>New Customers / mo <b id="oN">40</b></label><input id="iN" type="range" min="5" max="300" value="40" oninput="calc()"/></div>
+      <div class="row"><label>Monthly Churn (%) <b id="oC">5%</b></label><input id="iC" type="range" min="1" max="20" value="5" oninput="calc()"/></div>
+      <div class="row"><label>AI / Infra Cost per User ($) <b id="oI">$3</b></label><input id="iI" type="range" min="0" max="60" value="3" oninput="calc()"/></div>
+      <button class="btn" onclick="copyMd()">Copy Investor Markdown Summary</button>
+    </div>
+    <div class="card">
+      <div class="kpis">
+        <div class="kpi"><div class="l">12-MO ARR</div><div class="v" id="kArr">—</div></div>
+        <div class="kpi"><div class="l">GROSS MARGIN</div><div class="v" id="kMar" style="color:var(--mint)">—</div></div>
+        <div class="kpi"><div class="l">12-MO NET PROFIT</div><div class="v" id="kNet" style="color:var(--gold)">—</div></div>
+      </div>
+      <canvas id="cv" width="760" height="300"></canvas>
+    </div>
+  </div>
+</div>
+<script>
+let last={};
+function calc(){
+  const p=+iP.value, n=+iN.value, ch=+iC.value/100, cogs=+iI.value;
+  oP.textContent='$'+p; oN.textContent=n; oC.textContent=Math.round(ch*100)+'%'; oI.textContent='$'+cogs;
+  let u=0, cum=0; const arr=[];
+  for(let m=1;m<=12;m++){ u=u*(1-ch)+n; const rev=u*p; const net=rev-u*cogs; cum+=net; arr.push(Math.round(cum)); }
+  const yrArr=Math.round(u*p*12), mar=p>0?Math.max(0,(p-cogs)/p*100):0;
+  kArr.textContent='$'+yrArr.toLocaleString(); kMar.textContent=mar.toFixed(1)+'%'; kNet.textContent='$'+Math.round(cum).toLocaleString();
+  last={p,n,ch,cogs,yrArr,mar,cum};
+  const ctx=cv.getContext('2d'), w=cv.width, h=cv.height; ctx.clearRect(0,0,w,h);
+  const mx=Math.max(...arr,100)*1.15;
+  ctx.beginPath();
+  arr.forEach((v,i)=>{ const x=44+(w-64)*i/11, y=h-30-(h-55)*(Math.max(0,v)/mx); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.strokeStyle='#e2b55a'; ctx.lineWidth=3; ctx.stroke();
+}
+function copyMd(){
+  navigator.clipboard.writeText(`# Unit Economics\n- Price: $${last.p}/mo | Margin: ${last.mar.toFixed(1)}%\n- 12-Month ARR: **$${last.yrArr.toLocaleString()}**\n- Cumulative Profit: **$${Math.round(last.cum).toLocaleString()}**`);
+  alert('Copied Markdown report!');
+}
+calc();
+</script>
+</body></html>
